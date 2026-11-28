@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>今日のごはんルーレット</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+    </style>
+    <style>
+      :root {
+        --bg: #fdf6ec;
+        --surface: #ffffff;
+        --surface-2: #fff3df;
+        --ink: #33261a;
+        --ink-soft: #7a6753;
+        --accent: #e2483d;
+        --accent-deep: #c2352c;
+        --accent-ink: #ffffff;
+        --accent2: #3d9e4d;
+        --accent2-deep: #2e7d3b;
+        --ring: #f5b942;
+        --line: #ecd9bd;
+        --chip-bg: #ffffff;
+        --chip-on-bg: #33261a;
+        --chip-on-ink: #fdf6ec;
+        --shadow: 0 18px 40px rgba(146, 84, 20, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1d140d;
+          --surface: #2b1e13;
+          --surface-2: #38271a;
+          --ink: #f7ead9;
+          --ink-soft: #c2a888;
+          --accent: #f0564a;
+          --accent-deep: #d63e33;
+          --accent2: #55b868;
+          --accent2-deep: #3f9a4f;
+          --ring: #f5b942;
+          --line: #4c3823;
+          --chip-bg: #2b1e13;
+          --chip-on-bg: #f7ead9;
+          --chip-on-ink: #2b1e13;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        background:
+          radial-gradient(circle at 12% -4%, rgba(245, 185, 66, 0.20), transparent 42%),
+          radial-gradient(circle at 92% 8%, rgba(226, 72, 61, 0.12), transparent 40%),
+          var(--bg);
+        color: var(--ink);
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 28px 18px 48px;
+      }
+      .wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; }
+
+      h1 {
+        font-size: clamp(26px, 6vw, 36px);
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        margin: 6px 0 4px;
+        text-align: center;
+      }
+      .lead {
+        color: var(--ink-soft);
+        font-size: 15px;
+        font-weight: 500;
+        margin: 0 0 22px;
+        text-align: center;
+      }
+
+      /* ---------- stage ---------- */
+      .stage {
+        width: 100%;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        padding: 34px 22px 30px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .stage::before {
+        content: "";
+        position: absolute;
+        inset: 10px;
+        border: 2px dashed var(--line);
+        border-radius: 20px;
+        pointer-events: none;
+      }
+      .stage-emoji {
+        font-size: clamp(72px, 20vw, 104px);
+        line-height: 1.1;
+        display: block;
+        filter: drop-shadow(0 8px 14px rgba(0,0,0,0.12));
+      }
+      .stage-emoji.spinning { animation: wobble 0.18s ease-in-out infinite alternate; }
+      @keyframes wobble {
+        from { transform: rotate(-5deg) scale(0.96); }
+        to   { transform: rotate(5deg) scale(1.04); }
+      }
+      .stage-name {
+        font-size: clamp(30px, 8vw, 44px);
+        font-weight: 800;
+        line-height: 1.25;
+        margin: 14px 0 10px;
+        min-height: 1.25em;
+        word-break: keep-all;
+      }
+      .stage-note {
+        color: var(--ink-soft);
+        font-size: 15px;
+        font-weight: 500;
+        margin: 0 auto;
+        max-width: 26em;
+        min-height: 1.5em;
+      }
+      .cat-chip {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        border: 1.5px solid var(--line);
+        color: var(--ink-soft);
+        font-size: 13px;
+        font-weight: 700;
+        visibility: hidden;
+      }
+      .cat-chip.show { visibility: visible; }
+      .stage.pop .stage-name { animation: pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+      @keyframes pop {
+        0% { transform: scale(0.82); }
+        100% { transform: scale(1); }
+      }
+      .recipe-link {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 10px 6px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--accent-deep);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .recipe-link { color: var(--ring); }
+      }
+
+      /* ---------- main button ---------- */
+      .roll-btn {
+        margin-top: 26px;
+        width: 100%;
+        max-width: 420px;
+        min-height: 64px;
+        border: none;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+        color: var(--accent-ink);
+        font-family: inherit;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        box-shadow: 0 10px 0 var(--accent-deep), 0 22px 30px rgba(226, 72, 61, 0.30);
+        transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .roll-btn:hover { filter: brightness(1.05); }
+      .roll-btn:active {
+        transform: translateY(7px);
+        box-shadow: 0 3px 0 var(--accent-deep), 0 10px 16px rgba(226, 72, 61, 0.30);
+      }
+      .roll-btn:disabled { opacity: 0.75; cursor: wait; }
+      .roll-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+
+      /* ---------- category filter ---------- */
+      .filter-label {
+        margin: 30px 0 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        letter-spacing: 0.08em;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      .filter-chip {
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        padding: 9px 18px;
+        min-height: 44px;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--chip-bg);
+        color: var(--ink);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .filter-chip[aria-pressed="true"] {
+        background: var(--chip-on-bg);
+        color: var(--chip-on-ink);
+        border-color: var(--chip-on-bg);
+      }
+      .filter-chip:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+      .pool-count { margin: 12px 0 0; font-size: 13px; color: var(--ink-soft); font-weight: 500; }
+
+      /* ---------- history ---------- */
+      .history {
+        width: 100%;
+        margin-top: 34px;
+        display: none;
+      }
+      .history.show { display: block; }
+      .history h2 {
+        font-size: 15px;
+        font-weight: 800;
+        margin: 0 0 10px;
+        color: var(--ink-soft);
+        letter-spacing: 0.06em;
+      }
+      .history ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .history li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+        padding: 10px 14px;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .history li .h-emoji { font-size: 24px; line-height: 1; }
+      .history li .h-cat { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+      .history li:first-child { border-color: var(--ring); }
+
+      /* ---------- okazu section ---------- */
+      .divider {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 52px 0 0;
+        color: var(--ink-soft);
+        font-size: 15px;
+        letter-spacing: 0.3em;
+      }
+      .divider::before, .divider::after {
+        content: "";
+        flex: 1;
+        border-top: 2px dashed var(--line);
+      }
+      .okazu-head { text-align: center; margin: 18px 0 22px; }
+      .okazu-head h2 {
+        font-size: clamp(23px, 5.4vw, 31px);
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        margin: 0 0 4px;
+      }
+      .okazu-head p {
+        color: var(--ink-soft);
+        font-size: 15px;
+        font-weight: 500;
+        margin: 0;
+      }
+      .roll-btn.okazu-btn {
+        background: linear-gradient(180deg, var(--accent2), var(--accent2-deep));
+        box-shadow: 0 10px 0 var(--accent2-deep), 0 22px 30px rgba(61, 158, 77, 0.30);
+      }
+      .roll-btn.okazu-btn:active {
+        box-shadow: 0 3px 0 var(--accent2-deep), 0 10px 16px rgba(61, 158, 77, 0.30);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .stage-emoji.spinning, .stage.pop .stage-name { animation: none; }
+        .roll-btn { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>今日のごはんルーレット</h1>
+      <p class="lead">迷ったらボタンひとつ。押すたびにランダムで1品決まります。</p>
+
+      <section class="stage" id="stage" aria-live="polite">
+        <span class="stage-emoji" id="stageEmoji">🍽️</span>
+        <div class="stage-name" id="stageName">まだ決まってないよ</div>
+        <p class="stage-note" id="stageNote">下のボタンを押すと、和食・洋食・中華・ファストフードなんでもありで選びます。</p>
+        <span class="cat-chip" id="catChip"></span>
+        <div id="recipeSlot"></div>
+      </section>
+
+      <button class="roll-btn" id="rollBtn" type="button">🎲 ご飯を決める！</button>
+
+      <p class="filter-label">ジャンルしぼりこみ（任意）</p>
+      <div class="filters" id="filters" role="group" aria-label="ジャンルしぼりこみ">
+        <button type="button" class="filter-chip" data-cat="all" aria-pressed="true">全部</button>
+        <button type="button" class="filter-chip" data-cat="和食" aria-pressed="false">和食</button>
+        <button type="button" class="filter-chip" data-cat="洋食" aria-pressed="false">洋食</button>
+        <button type="button" class="filter-chip" data-cat="中華" aria-pressed="false">中華</button>
+        <button type="button" class="filter-chip" data-cat="アジア・その他" aria-pressed="false">アジア・その他</button>
+        <button type="button" class="filter-chip" data-cat="ファストフード" aria-pressed="false">ファストフード</button>
+      </div>
+      <p class="pool-count" id="poolCount"></p>
+
+      <section class="history" id="history">
+        <h2>さっき出たやつ</h2>
+        <ul id="historyList"></ul>
+      </section>
+
+      <div class="divider" aria-hidden="true">🍳</div>
+
+      <div class="okazu-head">
+        <h2>おかずバージョン</h2>
+        <p>ご飯と味噌汁は決まってる。あと1品だけ決めたいときに。</p>
+      </div>
+
+      <section class="stage" id="okazuStage" aria-live="polite">
+        <span class="stage-emoji" id="okazuEmoji">🥗</span>
+        <div class="stage-name" id="okazuName">おかずはまだ決まってないよ</div>
+        <p class="stage-note" id="okazuNote">下のボタンを押すと、肉・魚・野菜・卵・豆腐から1品選びます。</p>
+        <span class="cat-chip" id="okazuCatChip"></span>
+        <div id="okazuRecipeSlot"></div>
+      </section>
+
+      <button class="roll-btn okazu-btn" id="okazuRollBtn" type="button">🎲 おかずを決める！</button>
+
+      <p class="filter-label">おかずの種類しぼりこみ（任意）</p>
+      <div class="filters" id="okazuFilters" role="group" aria-label="おかずの種類しぼりこみ">
+        <button type="button" class="filter-chip" data-cat="all" aria-pressed="true">全部</button>
+        <button type="button" class="filter-chip" data-cat="肉" aria-pressed="false">肉</button>
+        <button type="button" class="filter-chip" data-cat="魚" aria-pressed="false">魚</button>
+        <button type="button" class="filter-chip" data-cat="野菜" aria-pressed="false">野菜</button>
+        <button type="button" class="filter-chip" data-cat="卵・豆腐" aria-pressed="false">卵・豆腐</button>
+      </div>
+      <p class="pool-count" id="okazuPoolCount"></p>
+
+      <section class="history" id="okazuHistory">
+        <h2>さっき出たおかず</h2>
+        <ul id="okazuHistoryList"></ul>
+      </section>
+    </div>
+
+    <script>
+      var DISHES = [
+        // ---- 和食 ----
+        { name: "寿司", emoji: "🍣", cat: "和食", note: "迷ったときの王道。回転寿司でも握りでも。" },
+        { name: "刺身定食", emoji: "🐟", cat: "和食", note: "新鮮な刺身とご飯と味噌汁、間違いない組み合わせ。" },
+        { name: "焼き魚定食", emoji: "🐠", cat: "和食", note: "塩焼きの香ばしさでご飯が進む。" },
+        { name: "天ぷら", emoji: "🍤", cat: "和食", note: "サクサク衣に天つゆ、エビは外せない。" },
+        { name: "とんかつ", emoji: "🐷", cat: "和食", note: "分厚いカツとキャベツで満足感たっぷり。" },
+        { name: "親子丼", emoji: "🥚", cat: "和食", note: "とろとろ卵と出汁の甘みがしみる。" },
+        { name: "牛丼", emoji: "🍚", cat: "和食", note: "早い・うまい・安いの三拍子。紅しょうが多めで。" },
+        { name: "かつ丼", emoji: "🍛", cat: "和食", note: "カツを卵でとじた、勝負飯の定番。" },
+        { name: "海鮮丼", emoji: "🦐", cat: "和食", note: "海の幸を一気に頬張れる贅沢丼。" },
+        { name: "うな重", emoji: "🍱", cat: "和食", note: "スタミナつけたい日はこれ。タレご飯が最高。" },
+        { name: "すき焼き", emoji: "🥩", cat: "和食", note: "甘辛割り下と生卵、ご馳走感No.1。" },
+        { name: "しゃぶしゃぶ", emoji: "🍲", cat: "和食", note: "ポン酢とゴマだれ、両方楽しみたい。" },
+        { name: "寄せ鍋", emoji: "🍲", cat: "和食", note: "具だくさんで体が温まる。締めは雑炊かうどん。" },
+        { name: "おでん", emoji: "🍢", cat: "和食", note: "大根、卵、はんぺん。出汁しみしみが正義。" },
+        { name: "肉じゃが", emoji: "🥔", cat: "和食", note: "家庭の味の代表格。ほっとする甘辛さ。" },
+        { name: "生姜焼き定食", emoji: "🫚", cat: "和食", note: "生姜ダレでご飯が止まらなくなるやつ。" },
+        { name: "唐揚げ定食", emoji: "🍗", cat: "和食", note: "ジューシーな唐揚げにレモンをキュッと。" },
+        { name: "焼き鳥", emoji: "🍢", cat: "和食", note: "塩もタレも。つくねは軟骨入りが好き。" },
+        { name: "そば", emoji: "🍜", cat: "和食", note: "ざるでさっぱり、かけでほっこり。" },
+        { name: "うどん", emoji: "🍜", cat: "和食", note: "もちもち麺と出汁。きつねか肉か天ぷらか。" },
+        { name: "味噌カツ", emoji: "🐖", cat: "和食", note: "甘い味噌だれがクセになる名古屋の味。" },
+        { name: "釜めし", emoji: "🍚", cat: "和食", note: "おこげの香りがたまらない炊き込みご飯。" },
+        { name: "茶碗蒸しと炊き込みご飯", emoji: "🍮", cat: "和食", note: "優しい味でほっとしたい日に。" },
+        { name: "サバの味噌煮", emoji: "🐟", cat: "和食", note: "甘い味噌がしみたサバ、白いご飯が進む。" },
+
+        // ---- 洋食 ----
+        { name: "ハンバーグ", emoji: "🍖", cat: "洋食", note: "肉汁じゅわっ。デミグラスか和風おろしか。" },
+        { name: "オムライス", emoji: "🥚", cat: "洋食", note: "ふわとろ卵とケチャップライスの黄金コンビ。" },
+        { name: "ナポリタン", emoji: "🍝", cat: "洋食", note: "喫茶店の味。粉チーズたっぷりで。" },
+        { name: "カレーライス", emoji: "🍛", cat: "洋食", note: "結局これが一番落ち着く。福神漬け添えて。" },
+        { name: "ハヤシライス", emoji: "🍛", cat: "洋食", note: "トマトとデミのまろやかさがご飯に合う。" },
+        { name: "ビーフシチュー", emoji: "🥘", cat: "洋食", note: "ほろほろ牛肉の贅沢な一皿。パンでもご飯でも。" },
+        { name: "グラタン", emoji: "🧀", cat: "洋食", note: "あつあつホワイトソースと焦げたチーズ。" },
+        { name: "ドリア", emoji: "🍚", cat: "洋食", note: "ご飯×ホワイトソースの間違いないやつ。" },
+        { name: "ピザ", emoji: "🍕", cat: "洋食", note: "マルゲリータか、たまにはクワトロフォルマッジ。" },
+        { name: "カルボナーラ", emoji: "🍝", cat: "洋食", note: "濃厚な卵とチーズ、黒胡椒をきかせて。" },
+        { name: "ペペロンチーノ", emoji: "🌶️", cat: "洋食", note: "にんにくと唐辛子、シンプルイズベスト。" },
+        { name: "ステーキ", emoji: "🥩", cat: "洋食", note: "ガッツリ肉の日。焼き加減はミディアムレアで。" },
+        { name: "ポークソテー", emoji: "🐷", cat: "洋食", note: "香ばしく焼けた豚肉にソースを絡めて。" },
+        { name: "エビフライ", emoji: "🍤", cat: "洋食", note: "タルタルソースをこれでもかと。" },
+        { name: "クリームコロッケ", emoji: "🧆", cat: "洋食", note: "サクッとろっ、カニクリームが王道。" },
+        { name: "サンドイッチ", emoji: "🥪", cat: "洋食", note: "軽めに済ませたい日。たまごサンドが無敵。" },
+        { name: "ハンバーガー", emoji: "🍔", cat: "洋食", note: "バンズで挟めば何でもうまい。ポテトもセットで。" },
+        { name: "フライドチキン", emoji: "🍗", cat: "洋食", note: "スパイスの効いた衣がやみつき。" },
+        { name: "ポトフ", emoji: "🥕", cat: "洋食", note: "野菜ごろごろ、スープまで全部飲み干す。" },
+        { name: "クラムチャウダー", emoji: "🍲", cat: "洋食", note: "あさりの旨みが溶け込んだミルクスープ。" },
+        { name: "リゾット", emoji: "🍚", cat: "洋食", note: "チーズのコクでほっこり。きのこがおすすめ。" },
+        { name: "ラザニア", emoji: "🍝", cat: "洋食", note: "層になったパスタとミートソースの贅沢。" },
+        { name: "チキン南蛮", emoji: "🍗", cat: "洋食", note: "甘酢とタルタルの最強タッグ、宮崎の誇り。" },
+        { name: "ミートソースパスタ", emoji: "🍝", cat: "洋食", note: "ひき肉たっぷりのソースを絡めて。" },
+
+        // ---- 中華 ----
+        { name: "麻婆豆腐", emoji: "🌶️", cat: "中華", note: "痺れる辛さでご飯が無限に進む。" },
+        { name: "青椒肉絲", emoji: "🫑", cat: "中華", note: "ピーマンのシャキシャキと牛肉の旨み。" },
+        { name: "回鍋肉", emoji: "🥬", cat: "中華", note: "甘辛味噌とキャベツ、ご飯泥棒。" },
+        { name: "酢豚", emoji: "🍍", cat: "中華", note: "パイナップル入り派？なし派？甘酢あんが決め手。" },
+        { name: "エビチリ", emoji: "🦐", cat: "中華", note: "ぷりぷりエビに甘辛チリソース。" },
+        { name: "餃子", emoji: "🥟", cat: "中華", note: "焼きでも水でも。酢コショウで食べるのが通。" },
+        { name: "チャーハン", emoji: "🍚", cat: "中華", note: "パラパラ派もしっとり派も、結局うまい。" },
+        { name: "天津飯", emoji: "🥚", cat: "中華", note: "ふわふわ卵とあんかけの優しい味。" },
+        { name: "中華丼", emoji: "🍚", cat: "中華", note: "野菜も肉も海鮮も、全部入りの一杯。" },
+        { name: "ラーメン", emoji: "🍜", cat: "中華", note: "醤油？味噌？豚骨？今日は気分で選ぼう。" },
+        { name: "担々麺", emoji: "🍜", cat: "中華", note: "ゴマの濃厚さとラー油の辛さがクセになる。" },
+        { name: "麻婆茄子", emoji: "🍆", cat: "中華", note: "とろとろ茄子に辛味噌、ご飯必須。" },
+        { name: "八宝菜", emoji: "🥦", cat: "中華", note: "具だくさんあんかけ、栄養バランスも◎。" },
+        { name: "春巻き", emoji: "🌯", cat: "中華", note: "パリパリの皮と熱々あん。からし醤油で。" },
+        { name: "小籠包", emoji: "🥟", cat: "中華", note: "肉汁じゅわっ。レンゲの上で割って食べる。" },
+        { name: "棒棒鶏", emoji: "🐔", cat: "中華", note: "ゴマだれチキン、さっぱりだけど満足感あり。" },
+        { name: "よだれ鶏", emoji: "🌶️", cat: "中華", note: "名前の通り、辛旨ダレがよだれもの。" },
+        { name: "油淋鶏", emoji: "🍗", cat: "中華", note: "カリカリ鶏にねぎソース、さっぱりガッツリ。" },
+        { name: "上海焼きそば", emoji: "🍜", cat: "中華", note: "甘めの醤油ダレともちもち太麺。" },
+        { name: "ワンタンメン", emoji: "🍜", cat: "中華", note: "つるんとワンタンとあっさりスープ。" },
+        { name: "酸辣湯麺", emoji: "🍜", cat: "中華", note: "酸っぱ辛いスープで体が温まる。" },
+        { name: "魯肉飯", emoji: "🍚", cat: "中華", note: "台湾の甘辛豚バラ煮込みご飯。八角の香り。" },
+        { name: "海老マヨ", emoji: "🦐", cat: "中華", note: "甘いマヨソースとぷりぷりエビの人気者。" },
+        { name: "蟹玉", emoji: "🦀", cat: "中華", note: "ふわふわ卵と甘酢あん、ほっとする味。" },
+
+        // ---- アジア・その他 ----
+        { name: "ガパオライス", emoji: "🌿", cat: "アジア・その他", note: "バジルの香りと目玉焼き、タイの国民食。" },
+        { name: "カオマンガイ", emoji: "🐔", cat: "アジア・その他", note: "しっとり鶏肉と生姜ダレ、鶏だしご飯。" },
+        { name: "トムヤムクン", emoji: "🦐", cat: "アジア・その他", note: "酸っぱ辛い世界三大スープ。ご飯と一緒に。" },
+        { name: "フォー", emoji: "🍜", cat: "アジア・その他", note: "米麺とあっさりスープ、パクチーはお好みで。" },
+        { name: "ビビンバ", emoji: "🍚", cat: "アジア・その他", note: "全部混ぜて食べるのが正解。コチュジャン多めで。" },
+        { name: "石焼ビビンバ", emoji: "🔥", cat: "アジア・その他", note: "おこげのパリパリが楽しみなやつ。" },
+        { name: "サムギョプサル", emoji: "🥓", cat: "アジア・その他", note: "サンチュで巻いて、キムチと一緒に。" },
+        { name: "プルコギ", emoji: "🥩", cat: "アジア・その他", note: "甘辛牛肉、ご飯にも麺にも合う。" },
+        { name: "キムチチゲ", emoji: "🍲", cat: "アジア・その他", note: "辛いスープで体の芯から温まる。" },
+        { name: "タコス", emoji: "🌮", cat: "アジア・その他", note: "サルサたっぷり、ライムを絞って。" },
+        { name: "ブリトー", emoji: "🌯", cat: "アジア・その他", note: "具がぎっしり、片手でガッツリ。" },
+        { name: "ケバブ", emoji: "🥙", cat: "アジア・その他", note: "スパイシーな肉とピタパンの組み合わせ。" },
+        { name: "バターチキンカレー", emoji: "🍛", cat: "アジア・その他", note: "まろやかトマトクリーム、ナンで食べたい。" },
+        { name: "インドカレー＆ナン", emoji: "🫓", cat: "アジア・その他", note: "焼きたてナンのおかわり自由に弱い。" },
+        { name: "グリーンカレー", emoji: "🍛", cat: "アジア・その他", note: "ココナッツの甘さのあとに来る辛さ。" },
+        { name: "パッタイ", emoji: "🍜", cat: "アジア・その他", note: "甘酸っぱいタイ風焼きそば、ピーナッツがアクセント。" },
+        { name: "ナシゴレン", emoji: "🍚", cat: "アジア・その他", note: "インドネシアの甘辛チャーハン、目玉焼きのせ。" },
+        { name: "タコライス", emoji: "🍚", cat: "アジア・その他", note: "タコスの具をご飯にのせた沖縄発祥の一皿。" },
+        { name: "ロコモコ", emoji: "🌺", cat: "アジア・その他", note: "ハンバーグ＋目玉焼き＋グレイビー、ハワイの味。" },
+        { name: "ポキ丼", emoji: "🐟", cat: "アジア・その他", note: "マグロとアボカドのハワイアン丼。" },
+        { name: "フィッシュ＆チップス", emoji: "🐟", cat: "アジア・その他", note: "サクサク白身魚とポテト、モルトビネガーで。" },
+        { name: "ジャンバラヤ", emoji: "🍚", cat: "アジア・その他", note: "スパイシーな炊き込みご飯、アメリカ南部の味。" },
+        { name: "冷やし中華", emoji: "🍜", cat: "アジア・その他", note: "さっぱりしたい日の味方。錦糸卵とハムとキュウリ。" },
+        { name: "つけ麺", emoji: "🍜", cat: "アジア・その他", note: "濃厚スープに太麺をくぐらせる快感。" },
+
+        // ---- ファストフード ----
+        { name: "チーズバーガー", emoji: "🍔", cat: "ファストフード", note: "とろけるチーズと肉々しいパティ。ポテトもセットで。" },
+        { name: "ダブルチーズバーガー", emoji: "🍔", cat: "ファストフード", note: "パティ2枚×チーズ2枚、ガッツリいきたい日はこれ。" },
+        { name: "テリヤキバーガー", emoji: "🍔", cat: "ファストフード", note: "甘辛テリヤキソースとマヨ、レタスシャキシャキ。" },
+        { name: "フィッシュバーガー", emoji: "🐟", cat: "ファストフード", note: "サクサク白身フライにタルタル。意外とあっさり。" },
+        { name: "チキンフィレバーガー", emoji: "🍗", cat: "ファストフード", note: "カリッと揚がったチキンと千切りキャベツ。" },
+        { name: "エビバーガー", emoji: "🦐", cat: "ファストフード", note: "ぷりぷりエビカツが主役。オーロラソースが合う。" },
+        { name: "ベーコンレタスバーガー", emoji: "🥓", cat: "ファストフード", note: "香ばしいベーコンとフレッシュなレタスとトマト。" },
+        { name: "チキン竜田バーガー", emoji: "🍗", cat: "ファストフード", note: "生姜醤油の下味が効いた和風バーガー。" },
+        { name: "フライドポテト", emoji: "🍟", cat: "ファストフード", note: "塩味シンプルが一番。ケチャップ派もマヨ派も。" },
+        { name: "チキンナゲット", emoji: "🍗", cat: "ファストフード", note: "バーベキューソースかマスタードか、毎回迷う。" },
+        { name: "骨付きフライドチキン", emoji: "🍗", cat: "ファストフード", note: "スパイスの効いた衣をガブリ。手が止まらない。" },
+        { name: "ホットドッグ", emoji: "🌭", cat: "ファストフード", note: "パリッとソーセージにケチャップとマスタード。" },
+        { name: "チリチーズドッグ", emoji: "🌭", cat: "ファストフード", note: "チリビーンズとチーズでボリューム満点。" },
+        { name: "オニオンリング", emoji: "🧅", cat: "ファストフード", note: "サクサク甘い玉ねぎ。バーガーの相方に。" },
+        { name: "ハッシュドポテト", emoji: "🥔", cat: "ファストフード", note: "カリカリほくほく。朝でも昼でもいける。" },
+        { name: "ペパロニピザ", emoji: "🍕", cat: "ファストフード", note: "サラミの塩気とチーズのコク。1枚じゃ足りない。" },
+        { name: "ラップサンド", emoji: "🌯", cat: "ファストフード", note: "チキンと野菜をトルティーヤで巻いた、片手で食べられるやつ。" },
+        { name: "サブマリンサンド", emoji: "🥖", cat: "ファストフード", note: "長いパンに具だくさん。野菜多めでカスタムしたい。" },
+        { name: "チキンオーバーライス", emoji: "🍚", cat: "ファストフード", note: "スパイスチキンをご飯にのせた屋台飯。白いソースが決め手。" },
+        { name: "バーガー＆シェイクセット", emoji: "🥤", cat: "ファストフード", note: "バーガーにポテトにシェイク、王道の組み合わせで満足。" }
+      ];
+
+      var stage = document.getElementById("stage");
+      var stageEmoji = document.getElementById("stageEmoji");
+      var stageName = document.getElementById("stageName");
+      var stageNote = document.getElementById("stageNote");
+      var catChip = document.getElementById("catChip");
+      var recipeSlot = document.getElementById("recipeSlot");
+      var recipeLink = null;
+      var rollBtn = document.getElementById("rollBtn");
+      var poolCount = document.getElementById("poolCount");
+      var historyBox = document.getElementById("history");
+      var historyList = document.getElementById("historyList");
+      var filtersEl = document.getElementById("filters");
+
+      var currentCat = "all";
+      var lastDish = null;
+      var rolling = false;
+      var pastPicks = [];
+
+      function pool() {
+        if (currentCat === "all") return DISHES;
+        return DISHES.filter(function (d) { return d.cat === currentCat; });
+      }
+
+      function updatePoolCount() {
+        poolCount.textContent = "対象は " + pool().length + " 品（全 " + DISHES.length + " 品中）";
+      }
+
+      function pickRandom(list, avoid) {
+        if (list.length <= 1) return list[0];
+        var d;
+        do {
+          d = list[Math.floor(Math.random() * list.length)];
+        } while (d === avoid);
+        return d;
+      }
+
+      function showDish(d, final) {
+        stageEmoji.textContent = d.emoji;
+        stageName.textContent = d.name;
+        if (final) {
+          stageNote.textContent = d.note;
+          catChip.textContent = d.cat;
+          catChip.classList.add("show");
+          if (!recipeLink) {
+            recipeLink = document.createElement("a");
+            recipeLink.className = "recipe-link";
+            recipeLink.target = "_blank";
+            recipeLink.rel = "noopener";
+            recipeLink.textContent = "この料理のレシピを探す →";
+            recipeSlot.appendChild(recipeLink);
+          }
+          recipeLink.href = "https://www.google.com/search?q=" + encodeURIComponent(d.name + " レシピ");
+          recipeLink.style.visibility = "visible";
+        }
+      }
+
+      function roll() {
+        if (rolling) return;
+        var list = pool();
+        if (!list.length) return;
+        rolling = true;
+        rollBtn.disabled = true;
+        rollBtn.textContent = "選んでるよ…";
+        catChip.classList.remove("show");
+        if (recipeLink) recipeLink.style.visibility = "hidden";
+        stageNote.textContent = "どれにしようかな…";
+        stage.classList.remove("pop");
+        stageEmoji.classList.add("spinning");
+
+        var result = pickRandom(list, lastDish);
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (reduceMotion) {
+          finish(result);
+          return;
+        }
+
+        var steps = 11;
+        var step = 0;
+        (function tick() {
+          step++;
+          if (step >= steps) {
+            finish(result);
+            return;
+          }
+          // ease-out: swap the shown dish more slowly toward the end
+          showDish(pickRandom(list, null), false);
+          var delay = 40 + step * 14;
+          setTimeout(tick, delay);
+        })();
+      }
+
+      function finish(d) {
+        lastDish = d;
+        showDish(d, true);
+        stageEmoji.classList.remove("spinning");
+        stage.classList.add("pop");
+        rollBtn.disabled = false;
+        rollBtn.textContent = "🎲 もう一回まわす";
+        rolling = false;
+
+        pastPicks.unshift(d);
+        if (pastPicks.length > 5) pastPicks.pop();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = "";
+        pastPicks.forEach(function (d) {
+          var li = document.createElement("li");
+          var e = document.createElement("span");
+          e.className = "h-emoji";
+          e.textContent = d.emoji;
+          var n = document.createElement("span");
+          n.textContent = d.name;
+          var c = document.createElement("span");
+          c.className = "h-cat";
+          c.textContent = d.cat;
+          li.appendChild(e);
+          li.appendChild(n);
+          li.appendChild(c);
+          historyList.appendChild(li);
+        });
+        historyBox.classList.toggle("show", pastPicks.length > 0);
+      }
+
+      rollBtn.addEventListener("click", roll);
+
+      filtersEl.addEventListener("click", function (ev) {
+        var btn = ev.target.closest(".filter-chip");
+        if (!btn) return;
+        currentCat = btn.getAttribute("data-cat");
+        var chips = filtersEl.querySelectorAll(".filter-chip");
+        chips.forEach(function (chip) {
+          chip.setAttribute("aria-pressed", chip === btn ? "true" : "false");
+        });
+        updatePoolCount();
+      });
+
+      updatePoolCount();
+    </script>
+
+    <script>
+      var OKAZU = [
+        // ---- 肉 ----
+        { name: "唐揚げ", emoji: "🍗", cat: "肉", note: "にんにく醤油の下味が決め手。レモンをキュッと。" },
+        { name: "生姜焼き", emoji: "🫚", cat: "肉", note: "生姜ダレと玉ねぎの甘み、ご飯泥棒の代表。" },
+        { name: "鶏の照り焼き", emoji: "🍗", cat: "肉", note: "皮パリッ、タレつやつや。山椒をひとふり。" },
+        { name: "豚の角煮", emoji: "🐷", cat: "肉", note: "ほろほろに煮えた豚バラ、からしを添えて。" },
+        { name: "肉野菜炒め", emoji: "🥘", cat: "肉", note: "冷蔵庫の野菜を一掃できる万能選手。" },
+        { name: "鶏つくね", emoji: "🍢", cat: "肉", note: "軟骨入りでコリコリ。甘辛ダレと卵黄で。" },
+        { name: "豚バラ大根", emoji: "🍲", cat: "肉", note: "大根に豚の旨みがしみしみ。煮物の王道。" },
+        { name: "チキン南蛮", emoji: "🍗", cat: "肉", note: "甘酢とタルタルの最強タッグ。" },
+        { name: "回鍋肉", emoji: "🥬", cat: "肉", note: "甘辛味噌とキャベツ、ご飯が止まらない。" },
+        { name: "青椒肉絲", emoji: "🫑", cat: "肉", note: "ピーマンのシャキシャキと牛肉の旨み。" },
+        { name: "油淋鶏", emoji: "🍗", cat: "肉", note: "カリカリ鶏にねぎソース、さっぱりガッツリ。" },
+        { name: "手羽先の甘辛煮", emoji: "🍖", cat: "肉", note: "骨までしゃぶりたくなる甘辛味。ごまをパラッと。" },
+
+        // ---- 魚 ----
+        { name: "サバの味噌煮", emoji: "🐟", cat: "魚", note: "甘い味噌がしみたサバ。生姜で臭みなし。" },
+        { name: "鮭の塩焼き", emoji: "🐟", cat: "魚", note: "皮パリ身ふっくら。大根おろしと一緒に。" },
+        { name: "ブリの照り焼き", emoji: "🐠", cat: "魚", note: "脂ののったブリに照りダレが絡む。" },
+        { name: "アジフライ", emoji: "🐟", cat: "魚", note: "サクサク衣にソースかタルタルか。" },
+        { name: "エビフライ", emoji: "🍤", cat: "魚", note: "まっすぐ太いエビにタルタルをこれでもかと。" },
+        { name: "カレイの煮付け", emoji: "🐟", cat: "魚", note: "甘辛い煮汁とふっくらした身、縁側がうまい。" },
+        { name: "サンマの塩焼き", emoji: "🐟", cat: "魚", note: "脂の香りとほろ苦いワタ。すだちを絞って。" },
+        { name: "イカのバター醤油炒め", emoji: "🦑", cat: "魚", note: "バター醤油の香ばしさ、炒めすぎ注意。" },
+        { name: "エビチリ", emoji: "🦐", cat: "魚", note: "ぷりぷりエビに甘辛チリソース。" },
+        { name: "白身魚のムニエル", emoji: "🐠", cat: "魚", note: "バターでカリッと。レモンバターソースで。" },
+        { name: "タラのホイル焼き", emoji: "🐟", cat: "魚", note: "開けた瞬間の湯気と香り。ポン酢でさっぱり。" },
+        { name: "ししゃも焼き", emoji: "🐟", cat: "魚", note: "子持ちのプチプチ感。丸ごと食べられる手軽さ。" },
+
+        // ---- 野菜 ----
+        { name: "肉じゃが", emoji: "🥔", cat: "野菜", note: "家庭の味の代表格。ほっとする甘辛さ。" },
+        { name: "きんぴらごぼう", emoji: "🥕", cat: "野菜", note: "シャキシャキ食感と甘辛味、作り置きにも。" },
+        { name: "ほうれん草のおひたし", emoji: "🥬", cat: "野菜", note: "かつお節と醤油だけ。シンプルが一番。" },
+        { name: "かぼちゃの煮物", emoji: "🎃", cat: "野菜", note: "ほくほく甘い、ほっとする味。" },
+        { name: "なすの揚げ浸し", emoji: "🍆", cat: "野菜", note: "出汁しみしみのとろとろ茄子。冷やしても◎。" },
+        { name: "ひじきの煮物", emoji: "🍲", cat: "野菜", note: "大豆と油揚げ入り、栄養満点の常備菜。" },
+        { name: "切り干し大根の煮物", emoji: "🥕", cat: "野菜", note: "噛むほどに旨みが出る、素朴な味。" },
+        { name: "ポテトサラダ", emoji: "🥗", cat: "野菜", note: "マヨとじゃがいものほくほく感。隠し味にからし。" },
+        { name: "野菜炒め", emoji: "🥦", cat: "野菜", note: "強火で一気に。シャキシャキが命。" },
+        { name: "麻婆茄子", emoji: "🍆", cat: "野菜", note: "とろとろ茄子に辛味噌、ご飯が進む。" },
+        { name: "里芋の煮っころがし", emoji: "🍠", cat: "野菜", note: "ねっとり里芋に甘辛ダレが絡む。" },
+        { name: "筑前煮", emoji: "🍲", cat: "野菜", note: "根菜ごろごろ、出汁の旨みたっぷり。" },
+
+        // ---- 卵・豆腐 ----
+        { name: "だし巻き卵", emoji: "🥚", cat: "卵・豆腐", note: "出汁じゅわっ、ふわふわ。大根おろし添え。" },
+        { name: "麻婆豆腐", emoji: "🌶️", cat: "卵・豆腐", note: "痺れる辛さ。豆腐一丁ペロリといける。" },
+        { name: "揚げ出し豆腐", emoji: "🍢", cat: "卵・豆腐", note: "カリッとろっ、出汁あんかけでほっこり。" },
+        { name: "茶碗蒸し", emoji: "🍮", cat: "卵・豆腐", note: "つるんとなめらか。出汁の優しい味。" },
+        { name: "湯豆腐", emoji: "🍲", cat: "卵・豆腐", note: "昆布出汁で温めるだけ。ポン酢と薬味で。" },
+        { name: "ゴーヤチャンプルー", emoji: "🥒", cat: "卵・豆腐", note: "豆腐と卵とゴーヤの苦みがクセになる沖縄の味。" },
+        { name: "ニラ玉", emoji: "🍳", cat: "卵・豆腐", note: "ふわとろ卵とニラの香り。ご飯にのせても。" },
+        { name: "豆腐ハンバーグ", emoji: "🧆", cat: "卵・豆腐", note: "ふわふわ軽いのに満足感あり。おろしポン酢で。" },
+        { name: "高野豆腐の煮物", emoji: "🍲", cat: "卵・豆腐", note: "出汁を吸った高野豆腐、噛むとじゅわっ。" },
+        { name: "オムレツ", emoji: "🍳", cat: "卵・豆腐", note: "半熟とろとろ。ケチャップかデミか。" },
+        { name: "厚揚げと大根の煮物", emoji: "🍢", cat: "卵・豆腐", note: "厚揚げのコクと大根のしみしみ感。" },
+        { name: "スンドゥブ", emoji: "🍲", cat: "卵・豆腐", note: "辛いスープに豆腐と卵。体の芯から温まる。" },
+
+        // ---- 肉（追加） ----
+        { name: "ハンバーグ", emoji: "🍖", cat: "肉", note: "肉汁じゅわっ。デミでもおろしポン酢でも。" },
+        { name: "とんかつ", emoji: "🐷", cat: "肉", note: "サクサク衣と厚切りロース。キャベツ山盛りで。" },
+        { name: "チキンカツ", emoji: "🍗", cat: "肉", note: "鶏むねでもももでも。ソースたっぷりが正義。" },
+        { name: "メンチカツ", emoji: "🧆", cat: "肉", note: "ジューシーなひき肉がぎっしり。揚げたてが命。" },
+        { name: "豚キムチ炒め", emoji: "🌶️", cat: "肉", note: "キムチの辛みと豚バラの脂が相性抜群。" },
+        { name: "しゅうまい", emoji: "🥟", cat: "肉", note: "蒸したてふっくら。からし醤油でどうぞ。" },
+        { name: "肉団子の甘酢あん", emoji: "🍡", cat: "肉", note: "甘酢あんが絡んだ肉団子、野菜も一緒に。" },
+        { name: "豚しゃぶおろしポン酢", emoji: "🥗", cat: "肉", note: "さっぱりなのに満足感。大根おろしたっぷり。" },
+        { name: "鶏手羽元のさっぱり煮", emoji: "🍗", cat: "肉", note: "お酢でほろほろ。煮卵も一緒に煮たい。" },
+        { name: "サイコロステーキ", emoji: "🥩", cat: "肉", note: "一口サイズで食べやすい。にんにく醤油で。" },
+        { name: "牛肉とごぼうのしぐれ煮", emoji: "🥩", cat: "肉", note: "甘辛く煮た牛肉とごぼう、ご飯のお供に最高。" },
+        { name: "鶏むね肉のピカタ", emoji: "🍳", cat: "肉", note: "卵衣でしっとり。ケチャップソースが合う。" },
+        { name: "豚バラと白菜の重ね蒸し", emoji: "🍲", cat: "肉", note: "重ねて蒸すだけ。ポン酢でさっぱりと。" },
+        { name: "鶏のねぎ塩焼き", emoji: "🍗", cat: "肉", note: "ねぎ塩ダレが香ばしい。レモンを絞って。" },
+        { name: "牛すじ煮込み", emoji: "🍲", cat: "肉", note: "とろとろに煮込んだ牛すじ、七味をふって。" },
+        { name: "豚ロースの味噌漬け焼き", emoji: "🐷", cat: "肉", note: "味噌の香ばしさでご飯が進む。焦げ目がうまい。" },
+        { name: "焼き餃子", emoji: "🥟", cat: "肉", note: "底はカリッと、皮はもちっと。酢コショウで。" },
+        { name: "鶏そぼろ", emoji: "🍚", cat: "肉", note: "甘辛そぼろ。そのままご飯にのせても◎。" },
+
+        // ---- 魚（追加） ----
+        { name: "鮭のムニエル", emoji: "🐟", cat: "魚", note: "バターでカリッと焼いた鮭。タルタルでも。" },
+        { name: "サバの塩焼き", emoji: "🐟", cat: "魚", note: "脂ののったサバは塩焼きが一番。大根おろし必須。" },
+        { name: "サバの竜田揚げ", emoji: "🐟", cat: "魚", note: "醤油ダレに漬けてカラッと。おろしポン酢で。" },
+        { name: "アジの南蛮漬け", emoji: "🐟", cat: "魚", note: "甘酢に漬けたアジと野菜。作り置きにも。" },
+        { name: "イワシの梅煮", emoji: "🐟", cat: "魚", note: "梅干しでさっぱり、骨まで柔らかく煮る。" },
+        { name: "カツオのたたき", emoji: "🐟", cat: "魚", note: "薬味たっぷり、ポン酢で。にんにくも合う。" },
+        { name: "マグロのステーキ", emoji: "🐠", cat: "魚", note: "表面だけ焼いて中はレア。わさび醤油で。" },
+        { name: "エビとブロッコリーのガーリック炒め", emoji: "🦐", cat: "魚", note: "にんにくの香りとぷりぷりエビ。" },
+        { name: "イカと里芋の煮物", emoji: "🦑", cat: "魚", note: "イカの旨みが里芋にしみる、ほっとする煮物。" },
+        { name: "ホタテのバター醤油焼き", emoji: "🦪", cat: "魚", note: "バター醤油の香りがたまらない贅沢な一品。" },
+        { name: "アサリの酒蒸し", emoji: "🍶", cat: "魚", note: "アサリの出汁が濃い。汁まで飲み干したい。" },
+        { name: "カキフライ", emoji: "🦪", cat: "魚", note: "サクッと揚げた牡蠣にタルタル。冬のご馳走。" },
+        { name: "鮭のちゃんちゃん焼き", emoji: "🐟", cat: "魚", note: "味噌とバターで野菜もたっぷり食べられる。" },
+        { name: "ブリ大根", emoji: "🐠", cat: "魚", note: "大根にブリの旨みがしみしみ。冬の定番。" },
+        { name: "サワラの西京焼き", emoji: "🐟", cat: "魚", note: "西京味噌の上品な甘み。焦がさないように注意。" },
+        { name: "キスの天ぷら", emoji: "🍤", cat: "魚", note: "ふわふわの身とサクサク衣。塩でシンプルに。" },
+        { name: "海鮮かき揚げ", emoji: "🍤", cat: "魚", note: "エビとイカと野菜をカラッと。天つゆで。" },
+        { name: "ツナと大根の煮物", emoji: "🐟", cat: "魚", note: "ツナ缶で手軽に。優しい味でほっとする。" },
+
+        // ---- 野菜（追加） ----
+        { name: "なすの味噌炒め", emoji: "🍆", cat: "野菜", note: "とろとろ茄子と甘辛味噌。ピーマンも一緒に。" },
+        { name: "れんこんのはさみ焼き", emoji: "🥪", cat: "野菜", note: "シャキシャキれんこんに肉だね。甘辛ダレで。" },
+        { name: "ふろふき大根", emoji: "🍢", cat: "野菜", note: "柔らか大根に味噌だれ。柚子の香りがアクセント。" },
+        { name: "白菜のうま煮", emoji: "🥬", cat: "野菜", note: "白菜とろとろ、出汁の旨みたっぷり。" },
+        { name: "小松菜と油揚げの煮浸し", emoji: "🥬", cat: "野菜", note: "出汁しみしみ。あと一品にちょうどいい。" },
+        { name: "もやしのナムル", emoji: "🌱", cat: "野菜", note: "ごま油とにんにくの香り。無限に食べられる。" },
+        { name: "ブロッコリーのごま和え", emoji: "🥦", cat: "野菜", note: "甘いごまダレでブロッコリーが進む。" },
+        { name: "かぼちゃのそぼろあんかけ", emoji: "🎃", cat: "野菜", note: "ほくほくかぼちゃにそぼろあん。優しい味。" },
+        { name: "大学芋", emoji: "🍠", cat: "野菜", note: "カリッと甘い蜜が絡む。黒ごまをパラッと。" },
+        { name: "おからの煮物", emoji: "🍲", cat: "野菜", note: "野菜たっぷり、しっとり素朴な味。" },
+        { name: "白和え", emoji: "🥗", cat: "野菜", note: "豆腐の衣で和えたほうれん草やにんじん。" },
+        { name: "野菜の天ぷら", emoji: "🍤", cat: "野菜", note: "さつまいも、かぼちゃ、ししとう。塩で食べたい。" },
+        { name: "ジャーマンポテト", emoji: "🥔", cat: "野菜", note: "じゃがいもとベーコンをカリッと。粒マスタードで。" },
+        { name: "ラタトゥイユ", emoji: "🍅", cat: "野菜", note: "夏野菜をトマトで煮込んだ南仏の味。冷やしても◎。" },
+        { name: "きゅうりとわかめの酢の物", emoji: "🥒", cat: "野菜", note: "さっぱり箸休め。タコを入れても美味しい。" },
+        { name: "トマトのマリネ", emoji: "🍅", cat: "野菜", note: "玉ねぎとオリーブオイルで爽やかに。" },
+        { name: "キャベツの塩昆布和え", emoji: "🥬", cat: "野菜", note: "塩昆布とごま油だけ。やみつきになるやつ。" },
+        { name: "大根と油揚げの煮物", emoji: "🍢", cat: "野菜", note: "出汁がしみた大根と油揚げのコク。" },
+
+        // ---- 卵・豆腐（追加） ----
+        { name: "冷奴", emoji: "🧊", cat: "卵・豆腐", note: "薬味たっぷりが正解。生姜とねぎと鰹節で。" },
+        { name: "肉豆腐", emoji: "🍲", cat: "卵・豆腐", note: "甘辛出汁で豆腐と牛肉を煮た、ご飯が進む味。" },
+        { name: "豆腐ステーキ", emoji: "🍳", cat: "卵・豆腐", note: "表面カリッと焼いて甘辛ダレ。ヘルシーな主役。" },
+        { name: "厚揚げのねぎ味噌焼き", emoji: "🍢", cat: "卵・豆腐", note: "香ばしい厚揚げにねぎ味噌のコク。" },
+        { name: "スパニッシュオムレツ", emoji: "🍳", cat: "卵・豆腐", note: "じゃがいも入りでボリューム満点。ケチャップで。" },
+        { name: "キッシュ", emoji: "🥧", cat: "卵・豆腐", note: "ほうれん草とベーコンの定番。焼きたてサクサク。" },
+        { name: "カニ玉", emoji: "🦀", cat: "卵・豆腐", note: "ふわふわ卵と甘酢あん。カニカマでも十分うまい。" },
+        { name: "卵とトマトの中華炒め", emoji: "🍅", cat: "卵・豆腐", note: "トマトの酸味とふわとろ卵。ご飯に合う。" },
+        { name: "味玉", emoji: "🥚", cat: "卵・豆腐", note: "半熟とろーり、味しみしみ。そのままおかずに。" },
+        { name: "がんもどきの煮物", emoji: "🍢", cat: "卵・豆腐", note: "出汁を吸ったがんも、噛むとじゅわっ。" },
+        { name: "湯葉のお刺身", emoji: "🍣", cat: "卵・豆腐", note: "とろける湯葉をわさび醤油で。上品な味。" },
+        { name: "高野豆腐の卵とじ", emoji: "🍲", cat: "卵・豆腐", note: "高野豆腐と卵の優しい煮物。ほっとする。" },
+        { name: "豆腐グラタン", emoji: "🧀", cat: "卵・豆腐", note: "豆腐で軽く仕上げたグラタン。チーズたっぷり。" },
+        { name: "ゆで卵とブロッコリーのサラダ", emoji: "🥗", cat: "卵・豆腐", note: "マヨで和えるだけ。彩りも栄養も◎。" },
+        { name: "親子煮", emoji: "🥚", cat: "卵・豆腐", note: "鶏肉を卵でとじた、丼にしないおかず版。" },
+        { name: "豆腐とひき肉のそぼろ煮", emoji: "🍲", cat: "卵・豆腐", note: "豆腐にそぼろあんが絡む。生姜をきかせて。" },
+        { name: "甘い卵焼き", emoji: "🍳", cat: "卵・豆腐", note: "ほんのり甘い定番。お弁当の味がする。" },
+        { name: "枝豆豆腐のサラダ", emoji: "🥗", cat: "卵・豆腐", note: "枝豆と豆腐の爽やかサラダ。ごまドレで。" }
+      ];
+
+      var okazuStage = document.getElementById("okazuStage");
+      var okazuEmoji = document.getElementById("okazuEmoji");
+      var okazuName = document.getElementById("okazuName");
+      var okazuNote = document.getElementById("okazuNote");
+      var okazuCatChip = document.getElementById("okazuCatChip");
+      var okazuRecipeSlot = document.getElementById("okazuRecipeSlot");
+      var okazuRecipeLink = null;
+      var okazuRollBtn = document.getElementById("okazuRollBtn");
+      var okazuPoolCount = document.getElementById("okazuPoolCount");
+      var okazuHistoryBox = document.getElementById("okazuHistory");
+      var okazuHistoryList = document.getElementById("okazuHistoryList");
+      var okazuFiltersEl = document.getElementById("okazuFilters");
+
+      var okazuCurrentCat = "all";
+      var okazuLast = null;
+      var okazuRolling = false;
+      var okazuPast = [];
+
+      function okazuPool() {
+        if (okazuCurrentCat === "all") return OKAZU;
+        return OKAZU.filter(function (d) { return d.cat === okazuCurrentCat; });
+      }
+
+      function okazuUpdatePoolCount() {
+        okazuPoolCount.textContent = "対象は " + okazuPool().length + " 品（全 " + OKAZU.length + " 品中）";
+      }
+
+      function okazuPickRandom(list, avoid) {
+        if (list.length <= 1) return list[0];
+        var d;
+        do {
+          d = list[Math.floor(Math.random() * list.length)];
+        } while (d === avoid);
+        return d;
+      }
+
+      function okazuShow(d, final) {
+        okazuEmoji.textContent = d.emoji;
+        okazuName.textContent = d.name;
+        if (final) {
+          okazuNote.textContent = d.note;
+          okazuCatChip.textContent = d.cat;
+          okazuCatChip.classList.add("show");
+          if (!okazuRecipeLink) {
+            okazuRecipeLink = document.createElement("a");
+            okazuRecipeLink.className = "recipe-link";
+            okazuRecipeLink.target = "_blank";
+            okazuRecipeLink.rel = "noopener";
+            okazuRecipeLink.textContent = "このおかずのレシピを探す →";
+            okazuRecipeSlot.appendChild(okazuRecipeLink);
+          }
+          okazuRecipeLink.href = "https://www.google.com/search?q=" + encodeURIComponent(d.name + " レシピ");
+          okazuRecipeLink.style.visibility = "visible";
+        }
+      }
+
+      function okazuRoll() {
+        if (okazuRolling) return;
+        var list = okazuPool();
+        if (!list.length) return;
+        okazuRolling = true;
+        okazuRollBtn.disabled = true;
+        okazuRollBtn.textContent = "選んでるよ…";
+        okazuCatChip.classList.remove("show");
+        if (okazuRecipeLink) okazuRecipeLink.style.visibility = "hidden";
+        okazuNote.textContent = "どれにしようかな…";
+        okazuStage.classList.remove("pop");
+        okazuEmoji.classList.add("spinning");
+
+        var result = okazuPickRandom(list, okazuLast);
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (reduceMotion) {
+          okazuFinish(result);
+          return;
+        }
+
+        var steps = 11;
+        var step = 0;
+        (function tick() {
+          step++;
+          if (step >= steps) {
+            okazuFinish(result);
+            return;
+          }
+          okazuShow(okazuPickRandom(list, null), false);
+          var delay = 40 + step * 14;
+          setTimeout(tick, delay);
+        })();
+      }
+
+      function okazuFinish(d) {
+        okazuLast = d;
+        okazuShow(d, true);
+        okazuEmoji.classList.remove("spinning");
+        okazuStage.classList.add("pop");
+        okazuRollBtn.disabled = false;
+        okazuRollBtn.textContent = "🎲 もう一品まわす";
+        okazuRolling = false;
+
+        okazuPast.unshift(d);
+        if (okazuPast.length > 5) okazuPast.pop();
+        okazuRenderHistory();
+      }
+
+      function okazuRenderHistory() {
+        okazuHistoryList.innerHTML = "";
+        okazuPast.forEach(function (d) {
+          var li = document.createElement("li");
+          var e = document.createElement("span");
+          e.className = "h-emoji";
+          e.textContent = d.emoji;
+          var n = document.createElement("span");
+          n.textContent = d.name;
+          var c = document.createElement("span");
+          c.className = "h-cat";
+          c.textContent = d.cat;
+          li.appendChild(e);
+          li.appendChild(n);
+          li.appendChild(c);
+          okazuHistoryList.appendChild(li);
+        });
+        okazuHistoryBox.classList.toggle("show", okazuPast.length > 0);
+      }
+
+      okazuRollBtn.addEventListener("click", okazuRoll);
+
+      okazuFiltersEl.addEventListener("click", function (ev) {
+        var btn = ev.target.closest(".filter-chip");
+        if (!btn) return;
+        okazuCurrentCat = btn.getAttribute("data-cat");
+        var chips = okazuFiltersEl.querySelectorAll(".filter-chip");
+        chips.forEach(function (chip) {
+          chip.setAttribute("aria-pressed", chip === btn ? "true" : "false");
+        });
+        okazuUpdatePoolCount();
+      });
+
+      okazuUpdatePoolCount();
+    </script>
+  </body>
+</html>
