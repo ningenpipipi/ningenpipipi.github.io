@@ -78,9 +78,51 @@
         color: var(--ink-soft);
         font-size: 15px;
         font-weight: 500;
-        margin: 0 0 22px;
+        margin: 0 0 16px;
         text-align: center;
       }
+
+      /* ---------- mode tabs (ごはん / おかず) ---------- */
+      .tabs {
+        display: flex;
+        width: 100%;
+        max-width: 420px;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 5px;
+        gap: 5px;
+        margin: 0 0 20px;
+        box-shadow: var(--shadow);
+      }
+      .tab {
+        flex: 1;
+        font-family: inherit;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        min-height: 50px;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-soft);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .tab[aria-selected="true"] { color: var(--accent-ink); }
+      #tabMain[aria-selected="true"] { background: linear-gradient(180deg, var(--accent), var(--accent-deep)); }
+      #tabOkazu[aria-selected="true"] { background: linear-gradient(180deg, var(--accent2), var(--accent2-deep)); }
+      .tab:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+      /* ---------- tab panels ---------- */
+      .panel {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .panel[hidden] { display: none; }
 
       /* ---------- stage ---------- */
       .stage {
@@ -93,6 +135,15 @@
         text-align: center;
         position: relative;
         overflow: hidden;
+        scroll-margin-top: 10px;
+      }
+      @media (max-width: 560px) {
+        body { padding: 18px 14px 36px; }
+        .wrap .lead { margin-bottom: 14px; }
+        .wrap .stage { padding: 20px 16px 18px; border-radius: 22px; }
+        .wrap .stage .stage-photo, .wrap .stage .spin-visual { aspect-ratio: 16 / 10; }
+        .wrap .stage .stage-name { margin: 10px 0 6px; }
+        .wrap .roll-btn { margin-top: 16px; min-height: 52px; font-size: 17px; }
       }
       .stage::before {
         content: "";
@@ -190,8 +241,12 @@
         font-weight: 500;
         margin: 0 auto;
         max-width: 26em;
-        min-height: 1.5em;
+        min-height: 3em;
+        line-height: 1.5;
       }
+      /* Reserve the recipe-link row from the start so the button below
+         the stage never jumps when the link first appears. */
+      #recipeSlot, #okazuRecipeSlot { min-height: 40px; }
       .cat-chip {
         display: inline-block;
         margin-top: 16px;
@@ -225,20 +280,24 @@
       }
 
       /* ---------- nutrition ---------- */
+      /* Compact single-row panel. While spinning after a result, the
+         .reserve class keeps the panel's box in the layout (invisible)
+         so the stage height — and the button below it — never moves. */
       .nutri {
         display: none;
-        margin: 18px auto 0;
+        margin: 10px auto 0;
         max-width: 430px;
         background: var(--surface-2);
         border: 1.5px solid var(--line);
-        border-radius: 16px;
-        padding: 12px 14px 9px;
+        border-radius: 12px;
+        padding: 7px 10px 6px;
         text-align: center;
       }
       .nutri.show { display: block; }
+      .nutri.reserve { display: block; visibility: hidden; }
       .nutri-title {
-        margin: 0 0 9px;
-        font-size: 12px;
+        margin: 0 0 5px;
+        font-size: 11px;
         font-weight: 800;
         letter-spacing: 0.08em;
         color: var(--ink-soft);
@@ -246,42 +305,42 @@
       .nutri-grid {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        gap: 6px;
+        gap: 4px;
       }
-      @media (max-width: 480px) {
-        .nutri-grid { grid-template-columns: repeat(3, 1fr); }
-      }
-      @media (max-width: 320px) {
-        .nutri-grid { grid-template-columns: repeat(2, 1fr); }
-      }
-      .nutri-item { display: flex; flex-direction: column; gap: 1px; }
-      .nutri-label { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
-      .nutri-value { font-size: 19px; font-weight: 800; line-height: 1.15; }
-      .nutri-value small { font-size: 10px; font-weight: 700; color: var(--ink-soft); margin-left: 2px; }
-      .nutri-note { margin: 8px 0 0; font-size: 11px; font-weight: 500; color: var(--ink-soft); }
+      .nutri-item { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+      .nutri-label { font-size: 10px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+      .nutri-value { font-size: 16px; font-weight: 800; line-height: 1.15; }
+      .nutri-value small { font-size: 9px; font-weight: 700; color: var(--ink-soft); margin-left: 1px; }
+      .nutri-note { margin: 5px 0 0; font-size: 10px; line-height: 1.35; font-weight: 500; color: var(--ink-soft); }
 
       /* ---------- main button ---------- */
       .roll-btn {
-        margin-top: 26px;
+        margin-top: 24px;
         width: 100%;
-        max-width: 420px;
-        min-height: 64px;
+        max-width: 380px;
+        min-height: 56px;
+        padding: 0 20px;
         border: none;
         border-radius: 999px;
         background: linear-gradient(180deg, var(--accent), var(--accent-deep));
         color: var(--accent-ink);
         font-family: inherit;
-        font-size: 21px;
+        font-size: 19px;
         font-weight: 800;
         letter-spacing: 0.04em;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
         cursor: pointer;
-        box-shadow: 0 10px 0 var(--accent-deep), 0 22px 30px rgba(226, 72, 61, 0.30);
+        box-shadow: 0 8px 0 var(--accent-deep), 0 18px 26px rgba(226, 72, 61, 0.30);
         transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
         -webkit-tap-highlight-color: transparent;
       }
       .roll-btn:hover { filter: brightness(1.05); }
       .roll-btn:active {
-        transform: translateY(7px);
+        transform: translateY(5px);
         box-shadow: 0 3px 0 var(--accent-deep), 0 10px 16px rgba(226, 72, 61, 0.30);
       }
       .roll-btn:disabled { opacity: 0.75; cursor: wait; }
@@ -370,22 +429,9 @@
         flex: 1;
         border-top: 2px dashed var(--line);
       }
-      .okazu-head { text-align: center; margin: 18px 0 22px; }
-      .okazu-head h2 {
-        font-size: clamp(23px, 5.4vw, 31px);
-        font-weight: 800;
-        letter-spacing: 0.02em;
-        margin: 0 0 4px;
-      }
-      .okazu-head p {
-        color: var(--ink-soft);
-        font-size: 15px;
-        font-weight: 500;
-        margin: 0;
-      }
       .roll-btn.okazu-btn {
         background: linear-gradient(180deg, var(--accent2), var(--accent2-deep));
-        box-shadow: 0 10px 0 var(--accent2-deep), 0 22px 30px rgba(61, 158, 77, 0.30);
+        box-shadow: 0 8px 0 var(--accent2-deep), 0 18px 26px rgba(61, 158, 77, 0.30);
       }
       .roll-btn.okazu-btn:active {
         box-shadow: 0 3px 0 var(--accent2-deep), 0 10px 16px rgba(61, 158, 77, 0.30);
@@ -400,8 +446,14 @@
   <body>
     <div class="wrap">
       <h1>今日のごはんルーレット</h1>
-      <p class="lead">迷ったらボタンひとつ。押すたびにランダムで1品決まります。</p>
+      <p class="lead">迷ったらボタンひとつ。<br />押すたびにランダムで1品決まります。</p>
 
+      <div class="tabs" role="tablist" aria-label="ルーレットの種類">
+        <button type="button" class="tab" id="tabMain" role="tab" aria-selected="true" aria-controls="panelMain">🍚 ごはん</button>
+        <button type="button" class="tab" id="tabOkazu" role="tab" aria-selected="false" aria-controls="panelOkazu">🥗 おかず</button>
+      </div>
+
+      <div class="panel" id="panelMain" role="tabpanel" aria-labelledby="tabMain">
       <section class="stage" id="stage" aria-live="polite">
         <img class="stage-photo" id="stagePhoto" alt="" />
         <div class="spin-visual" id="spinVisual" aria-hidden="true">
@@ -444,14 +496,9 @@
         <h2>さっき出たやつ</h2>
         <ul id="historyList"></ul>
       </section>
-
-      <div class="divider" aria-hidden="true">🍳</div>
-
-      <div class="okazu-head">
-        <h2>おかずバージョン</h2>
-        <p>ご飯と味噌汁は決まってる。あと1品だけ決めたいときに。</p>
       </div>
 
+      <div class="panel" id="panelOkazu" role="tabpanel" aria-labelledby="tabOkazu" hidden>
       <section class="stage" id="okazuStage" aria-live="polite">
         <img class="stage-photo" id="okazuPhoto" alt="" />
         <div class="spin-visual" id="okazuSpinVisual" aria-hidden="true">
@@ -493,6 +540,7 @@
         <h2>さっき出たおかず</h2>
         <ul id="okazuHistoryList"></ul>
       </section>
+      </div>
     </div>
 
     <script>
@@ -1144,9 +1192,11 @@
             nF.textContent = nu[2];
             nC.textContent = nu[3];
             nSalt.textContent = (nu[4] != null) ? Number(nu[4]).toFixed(1) : "–";
+            nutriBox.classList.remove("reserve");
             nutriBox.classList.add("show");
           } else {
             nutriBox.classList.remove("show");
+            nutriBox.classList.remove("reserve");
           }
           if (!recipeLink) {
             recipeLink = document.createElement("a");
@@ -1169,7 +1219,12 @@
         rollBtn.disabled = true;
         rollBtn.textContent = "選んでるよ…";
         catChip.classList.remove("show");
-        nutriBox.classList.remove("show");
+        // Keep the nutrition panel's space reserved while spinning so
+        // the stage height (and this button's position) does not jump.
+        if (nutriBox.classList.contains("show")) {
+          nutriBox.classList.remove("show");
+          nutriBox.classList.add("reserve");
+        }
         if (recipeLink) recipeLink.style.visibility = "hidden";
         stageNote.textContent = "どれにしようかな…";
         stage.classList.remove("pop");
@@ -1181,6 +1236,14 @@
         if (resultSrc) { var pre = new Image(); pre.src = resultSrc; }
 
         var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // Bring the roulette stage fully into view on the phone screen
+        // the moment spinning starts.
+        try {
+          stage.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        } catch (e) {
+          stage.scrollIntoView();
+        }
 
         if (reduceMotion) {
           finish(result);
@@ -1470,9 +1533,11 @@
             oF.textContent = nu[2];
             oC.textContent = nu[3];
             oSalt.textContent = (nu[4] != null) ? Number(nu[4]).toFixed(1) : "–";
+            okazuNutriBox.classList.remove("reserve");
             okazuNutriBox.classList.add("show");
           } else {
             okazuNutriBox.classList.remove("show");
+            okazuNutriBox.classList.remove("reserve");
           }
           if (!okazuRecipeLink) {
             okazuRecipeLink = document.createElement("a");
@@ -1495,7 +1560,11 @@
         okazuRollBtn.disabled = true;
         okazuRollBtn.textContent = "選んでるよ…";
         okazuCatChip.classList.remove("show");
-        okazuNutriBox.classList.remove("show");
+        // Same space-reservation as the main roulette: no button jump.
+        if (okazuNutriBox.classList.contains("show")) {
+          okazuNutriBox.classList.remove("show");
+          okazuNutriBox.classList.add("reserve");
+        }
         if (okazuRecipeLink) okazuRecipeLink.style.visibility = "hidden";
         okazuNote.textContent = "どれにしようかな…";
         okazuStage.classList.remove("pop");
@@ -1507,6 +1576,13 @@
         if (resultSrc) { var pre = new Image(); pre.src = resultSrc; }
 
         var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // Bring the okazu stage fully into view the moment spinning starts.
+        try {
+          okazuStage.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        } catch (e) {
+          okazuStage.scrollIntoView();
+        }
 
         if (reduceMotion) {
           okazuFinish(result);
@@ -1591,6 +1667,26 @@
       });
 
       okazuUpdatePoolCount();
+    </script>
+    <script>
+      // Mode tabs: switch between the ごはん and おかず roulettes.
+      // Each roulette keeps its own state, so switching back restores
+      // the last result and history exactly as they were.
+      var tabMain = document.getElementById("tabMain");
+      var tabOkazu = document.getElementById("tabOkazu");
+      var panelMain = document.getElementById("panelMain");
+      var panelOkazu = document.getElementById("panelOkazu");
+
+      function selectTab(which) {
+        var isMain = which === "main";
+        tabMain.setAttribute("aria-selected", isMain ? "true" : "false");
+        tabOkazu.setAttribute("aria-selected", isMain ? "false" : "true");
+        panelMain.hidden = !isMain;
+        panelOkazu.hidden = isMain;
+      }
+
+      tabMain.addEventListener("click", function () { selectTab("main"); });
+      tabOkazu.addEventListener("click", function () { selectTab("okazu"); });
     </script>
   </body>
 </html>
