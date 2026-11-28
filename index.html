@@ -438,7 +438,7 @@
         <button type="button" class="filter-chip" data-cat="アジア・その他" aria-pressed="false">アジア・その他</button>
         <button type="button" class="filter-chip" data-cat="ファストフード" aria-pressed="false">ファストフード</button>
       </div>
-      <p class="pool-count" id="poolCount"></p>
+
 
       <section class="history" id="history">
         <h2>さっき出たやつ</h2>
@@ -460,7 +460,7 @@
           <span class="spin-dots"><span></span><span></span><span></span></span>
         </div>
         <span class="stage-emoji" id="okazuEmoji">🥗</span>
-        <div class="stage-name" id="okazuName">おかずはまだ決まってないよ</div>
+        <div class="stage-name" id="okazuName">まだ決まってないよ</div>
         <p class="stage-note" id="okazuNote">下のボタンを押すと、肉・魚・野菜・卵・豆腐から1品選びます。</p>
         <span class="cat-chip" id="okazuCatChip"></span>
         <div id="okazuRecipeSlot"></div>
@@ -487,7 +487,7 @@
         <button type="button" class="filter-chip" data-cat="野菜" aria-pressed="false">野菜</button>
         <button type="button" class="filter-chip" data-cat="卵・豆腐" aria-pressed="false">卵・豆腐</button>
       </div>
-      <p class="pool-count" id="okazuPoolCount"></p>
+
 
       <section class="history" id="okazuHistory">
         <h2>さっき出たおかず</h2>
@@ -1111,9 +1111,7 @@
         return DISHES.filter(function (d) { return d.cat === currentCat; });
       }
 
-      function updatePoolCount() {
-        poolCount.textContent = "対象は " + pool().length + " 品（全 " + DISHES.length + " 品中）";
-      }
+      function updatePoolCount() {}
 
       function pickRandom(list, avoid) {
         if (list.length <= 1) return list[0];
@@ -1439,9 +1437,7 @@
         return OKAZU.filter(function (d) { return d.cat === okazuCurrentCat; });
       }
 
-      function okazuUpdatePoolCount() {
-        okazuPoolCount.textContent = "対象は " + okazuPool().length + " 品（全 " + OKAZU.length + " 品中）";
-      }
+      function okazuUpdatePoolCount() {}
 
       function okazuPickRandom(list, avoid) {
         if (list.length <= 1) return list[0];
